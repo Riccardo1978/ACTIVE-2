@@ -1,0 +1,29 @@
+{
+  "configVersion": "v3",
+  "app": {
+    "appId": 1094821,
+    "appName": "Nuovo Quadrante",
+    "appType": "watchface",
+    "version": { "code": 1, "name": "1.0.0" },
+    "icon": "preview_466.png",
+    "vender": "Active2Studio"
+  },
+  "permissions": ["data:os.device.info", "data:user.hd.heart_rate", "data:user.hd.step"],
+  "runtime": { "apiVersion": { "compatible": "3.6", "target": "4.0", "minVersion": "3.0" } },
+  "targets": {
+    "amazfit-active-2-round": {
+      "module": { "watchface": { "path": "watchface/index", "main": 1, "editable": 0 } },
+      "platforms": [
+        { "name": "active2-round", "deviceSource": 8913152 },
+        { "name": "active2-round-v2", "deviceSource": 8913153 },
+        { "name": "active2-round-v3", "deviceSource": 8913155 },
+        { "name": "active2-round-v4", "deviceSource": 8913159 },
+        { "name": "active2-round-r2", "deviceSource": 10092800 },
+        { "name": "active2-round-r2-v2", "deviceSource": 10092801 },
+        { "name": "active2-round-r2-v3", "deviceSource": 10092803 },
+        { "name": "active2-round-r2-v4", "deviceSource": 10092807 }
+      ],
+      "designWidth": 466
+    }
+  }
+}

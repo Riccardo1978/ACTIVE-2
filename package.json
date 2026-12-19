@@ -1,0 +1,8 @@
+{
+  "name": "active2-empty-custom",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "zeus build"
+  }
+}
