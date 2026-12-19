@@ -1,0 +1,116 @@
+name: Build Zepp OS WatchFace (.zpk + QR GitHub Pages)
+
+on:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'zepp-watchface/**'
+      - '.github/workflows/build-watchface-zpk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-watchface
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Zepp CLI (zeus) & QR generator
+        run: |
+          npm install -g @zeppos/zeus-cli
+          mkdir -p /tmp/qrtool
+          npm --prefix /tmp/qrtool install --no-save qrcode
+
+      - name: Build real Zepp OS .zpk/.zab with zeus
+        working-directory: zepp-watchface
+        run: |
+          set -e
+          zeus build --target amazfit-active-2-round || zeus build
+          ls -la dist/ || true
+
+      - name: Extract compiled .zpk & build GitHub Pages bundle
+        shell: bash
+        run: |
+          set -e
+          rm -rf pages
+          mkdir -p pages
+
+          ZPK_FILE=$(find zepp-watchface/dist -type f -name '*.zpk' | head -n 1 || true)
+          if [ -z "$ZPK_FILE" ]; then
+            ZAB_FILE=$(find zepp-watchface/dist -type f -name '*.zab' | head -n 1 || true)
+            if [ -z "$ZAB_FILE" ]; then
+              echo "ERRORE: Nessun file .zpk o .zab trovato in zepp-watchface/dist"
+              find zepp-watchface/dist -maxdepth 3 || true
+              exit 1
+            fi
+            mkdir -p /tmp/zab_extract
+            unzip -o "$ZAB_FILE" -d /tmp/zab_extract
+            ZPK_FILE=$(find /tmp/zab_extract -type f -name '*.zpk' | head -n 1 || true)
+            if [ -z "$ZPK_FILE" ]; then
+              echo "ERRORE: Il file .zab non contiene un .zpk interno"
+              find /tmp/zab_extract -maxdepth 3 || true
+              exit 1
+            fi
+          fi
+
+          cp "$ZPK_FILE" pages/watchface.zpk
+          if [ -f zepp-watchface/assets/amazfit-active-2-round/preview_466.png ]; then
+            cp zepp-watchface/assets/amazfit-active-2-round/preview_466.png pages/preview_466.png
+          fi
+
+          OWNER=$(echo "${{ github.repository }}" | cut -d'/' -f1 | tr '[:upper:]' '[:lower:]')
+          REPO=$(echo "${{ github.repository }}" | cut -d'/' -f2)
+          PAGES_HOST="${OWNER}.github.io"
+          ZPK_HTTPS="https://${PAGES_HOST}/${REPO}/watchface.zpk"
+          ZPKD1="zpkd1://${PAGES_HOST}/${REPO}/watchface.zpk"
+
+          ZPKD1="$ZPKD1" ZPK_HTTPS="$ZPK_HTTPS" node -e '
+            const fs = require("fs");
+            const QRCode = require("/tmp/qrtool/node_modules/qrcode");
+            const zpkd1 = process.env.ZPKD1;
+            const zpkHttps = process.env.ZPK_HTTPS;
+
+            QRCode.toFile("pages/qr-zepp.png", zpkd1, {
+              width: 768,
+              margin: 5,
+              errorCorrectionLevel: "M",
+              color: { dark: "#000000", light: "#FFFFFF" }
+            }).then(() => {
+              const html = "<!doctype html><html lang=\"it\"><head><meta charset=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"/><title>Active2 Studio QR Zepp</title></head><body style=\"margin:0;font-family:system-ui,sans-serif;background:#0b0d11;color:#f8fafc;min-height:100vh;display:grid;place-items:center;padding:24px\"><div style=\"max-width:740px;width:100%;background:#12161e;border:1px solid #263042;border-radius:18px;overflow:hidden\"><div style=\"background:#05070b;padding:18px 24px;display:flex;justify-content:space-between;align-items:center\"><strong style=\"font-size:20px\">Active2 Studio</strong><span style=\"font-size:12px;color:#94a3b8\">Amazfit Active 2 Round</span></div><div style=\"padding:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;align-items:center\"><img src=\"./preview_466.png\" style=\"width:240px;height:240px;border-radius:50%;border:4px solid #64748b;margin:0 auto;display:block\"/><div><div style=\"background:#fff;border-radius:14px;padding:12px;text-align:center\"><img src=\"./qr-zepp.png\" style=\"width:100%;max-width:260px;height:auto;display:block;margin:0 auto\"/></div><div style=\"margin-top:10px;background:#0b0d11;border:1px solid #334155;padding:10px;border-radius:8px;font-family:monospace;font-size:11px;color:#fde68a;word-break:break-all\">" + zpkd1 + "</div><div style=\"display:flex;gap:10px;margin-top:12px;flex-wrap:wrap\"><a href=\"./qr-zepp.png\" download=\"qr-zepp.png\" style=\"background:#f59e0b;color:#0b0d11;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:13px\">Scarica QR PNG</a><a href=\"./watchface.zpk\" download=\"watchface.zpk\" style=\"background:#1e293b;color:#fff;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:600;font-size:13px;border:1px solid #334155\">Scarica .zpk</a></div><p style=\"font-size:12px;color:#94a3b8;margin-top:12px\">Scansiona da <strong>Zepp App → Profilo → Amazfit Active 2 → Modalità Sviluppatore</strong>. HTTPS: " + zpkHttps + "</p></div></div></div></body></html>";
+              fs.writeFileSync("pages/index.html", html, "utf8");
+              fs.writeFileSync("pages/zpkd1.txt", zpkd1 + "\n", "utf8");
+            });
+          '
+
+      - name: Upload artifact (.zpk + QR PNG)
+        uses: actions/upload-artifact@v4
+        with:
+          name: watchface-zpk-and-qr
+          path: pages/
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages/
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
