@@ -1,0 +1,70 @@
+name: Build Zepp OS WatchFace (.zpk + QR GitHub Pages)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Prepara cartelle Zepp OS
+        run: |
+          if [ ! -f zepp-watchface/app.json ] && [ -f app.json ]; then
+            mkdir -p zepp-watchface/watchface zepp-watchface/assets/amazfit-active-2-round
+            cp app.json app.js package.json zepp-watchface/
+            cp index.js zepp-watchface/watchface/index.js
+            cp preview_466.png dial_bg_466.png dial_aod_466.png zepp-watchface/assets/amazfit-active-2-round/
+          fi
+
+      - name: Installa zeus e qrcode
+        run: |
+          npm install -g @zeppos/zeus-cli
+          mkdir -p /tmp/qrtool
+          npm --prefix /tmp/qrtool install --no-save qrcode
+
+      - name: Compila .zpk
+        working-directory: zepp-watchface
+        run: zeus build --target amazfit-active-2-round || zeus build
+
+      - name: Genera pagina e QR zpkd1
+        shell: bash
+        run: |
+          set -e
+          mkdir -p pages
+          ZPK=$(find zepp-watchface/dist -name '*.zpk' | head -n 1 || true)
+          if [ -z "$ZPK" ]; then
+            ZAB=$(find zepp-watchface/dist -name '*.zab' | head -n 1)
+            mkdir -p /tmp/zab && unzip -o "$ZAB" -d /tmp/zab
+            ZPK=$(find /tmp/zab -name '*.zpk' | head -n 1)
+          fi
+          cp "$ZPK" pages/watchface.zpk
+          [ -f zepp-watchface/assets/amazfit-active-2-round/preview_466.png ] && cp zepp-watchface/assets/amazfit-active-2-round/preview_466.png pages/preview_466.png
+          OWNER=$(echo "${{ github.repository }}" | cut -d'/' -f1 | tr '[:upper:]' '[:lower:]')
+          REPO=$(echo "${{ github.repository }}" | cut -d'/' -f2)
+          ZPKD1="zpkd1://${OWNER}.github.io/${REPO}/watchface.zpk"
+          ZPKD1="$ZPKD1" node -e '
+            const fs = require("fs");
+            const QRCode = require("/tmp/qrtool/node_modules/qrcode");
+            const u = process.env.ZPKD1;
+            QRCode.toFile("pages/qr-zepp.png", u, { width: 768, margin: 5, errorCorrectionLevel: "M" }).then(() => {
+              fs.writeFileSync("pages/index.html", "<!doctype html><meta name=viewport content=width=device-width,initial-scale=1><body style=\"background:#0b0d11;color:#fff;font-family:sans-serif;text-align:center;padding:24px\"><h2>Active2 Studio</h2><img src=./preview_466.png style=\"width:180px;border-radius:50%\"><br><br><img src=./qr-zepp.png style=\"width:280px;background:#fff;padding:10px;border-radius:12px\"><p style=\"word-break:break-all;font-size:12px;color:#fde68a\">"+u+"</p><a href=./watchface.zpk style=\"color:#f59e0b\">Scarica .zpk</a></body>");
+            });
+          '
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages/
+      - uses: actions/deploy-pages@v4
