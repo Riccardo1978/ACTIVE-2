@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
     paths:
       - 'zepp-watchface/**'
+      - 'app.json'
+      - 'index.js'
+      - '*.png'
       - '.github/workflows/build-watchface-zpk.yml'
   workflow_dispatch:
 
@@ -30,6 +33,23 @@ jobs:
         with:
           node-version: '20'
 
+      - name: Prepare Zepp OS project structure
+        shell: bash
+        run: |
+          set -e
+          if [ ! -f zepp-watchface/app.json ] && [ -f app.json ]; then
+            echo "Detected flat upload from mobile; arranging files into zepp-watchface/..."
+            mkdir -p zepp-watchface/watchface zepp-watchface/assets/amazfit-active-2-round
+            cp app.json zepp-watchface/
+            [ -f app.js ] && cp app.js zepp-watchface/
+            [ -f package.json ] && cp package.json zepp-watchface/
+            [ -f index.js ] && cp index.js zepp-watchface/watchface/index.js
+            [ -f preview_466.png ] && cp preview_466.png zepp-watchface/assets/amazfit-active-2-round/
+            [ -f dial_bg_466.png ] && cp dial_bg_466.png zepp-watchface/assets/amazfit-active-2-round/
+            [ -f dial_aod_466.png ] && cp dial_aod_466.png zepp-watchface/assets/amazfit-active-2-round/
+          fi
+          find zepp-watchface -maxdepth 4
+
       - name: Install Zepp CLI (zeus) & QR generator
         run: |
           npm install -g @zeppos/zeus-cli
@@ -40,7 +60,9 @@ jobs:
         working-directory: zepp-watchface
         run: |
           set -e
-          zeus build --target amazfit-active-2-round || zeus build
+          zeus build --target "Amazfit Active 2 (Round)"
+          echo "=== Output inside zepp-watchface ==="
+          find . -maxdepth 4 \( -name '*.zab' -o -name '*.zpk' -o -name '*.zip' \) || true
           ls -la dist/ || true
 
       - name: Extract compiled .zpk & build GitHub Pages bundle
@@ -50,25 +72,28 @@ jobs:
           rm -rf pages
           mkdir -p pages
 
-          ZPK_FILE=$(find zepp-watchface/dist -type f -name '*.zpk' | head -n 1 || true)
+          ZPK_FILE=$(find zepp-watchface -type f -name '*.zpk' | head -n 1 || true)
           if [ -z "$ZPK_FILE" ]; then
-            ZAB_FILE=$(find zepp-watchface/dist -type f -name '*.zab' | head -n 1 || true)
+            ZAB_FILE=$(find zepp-watchface -type f -name '*.zab' | head -n 1 || true)
             if [ -z "$ZAB_FILE" ]; then
-              echo "ERRORE: Nessun file .zpk o .zab trovato in zepp-watchface/dist"
-              find zepp-watchface/dist -maxdepth 3 || true
+              echo "ERRORE: Nessun file .zpk o .zab trovato in zepp-watchface/"
+              find zepp-watchface -maxdepth 4 || true
               exit 1
             fi
             mkdir -p /tmp/zab_extract
             unzip -o "$ZAB_FILE" -d /tmp/zab_extract
+            echo "=== Contenuto .zab ==="
+            find /tmp/zab_extract -maxdepth 4 || true
             ZPK_FILE=$(find /tmp/zab_extract -type f -name '*.zpk' | head -n 1 || true)
             if [ -z "$ZPK_FILE" ]; then
               echo "ERRORE: Il file .zab non contiene un .zpk interno"
-              find /tmp/zab_extract -maxdepth 3 || true
               exit 1
             fi
           fi
 
           cp "$ZPK_FILE" pages/watchface.zpk
+          ls -lh pages/watchface.zpk
+
           if [ -f zepp-watchface/assets/amazfit-active-2-round/preview_466.png ]; then
             cp zepp-watchface/assets/amazfit-active-2-round/preview_466.png pages/preview_466.png
           fi
@@ -79,13 +104,19 @@ jobs:
           ZPK_HTTPS="https://${PAGES_HOST}/${REPO}/watchface.zpk"
           ZPKD1="zpkd1://${PAGES_HOST}/${REPO}/watchface.zpk"
 
+          echo "ZPK HTTPS: $ZPK_HTTPS"
+          echo "ZPKD1 URL: $ZPKD1"
+
           ZPKD1="$ZPKD1" ZPK_HTTPS="$ZPK_HTTPS" node -e '
             const fs = require("fs");
             const QRCode = require("/tmp/qrtool/node_modules/qrcode");
             const zpkd1 = process.env.ZPKD1;
             const zpkHttps = process.env.ZPK_HTTPS;
+
             QRCode.toFile("pages/qr-zepp.png", zpkd1, {
-              width: 768, margin: 5, errorCorrectionLevel: "M",
+              width: 768,
+              margin: 5,
+              errorCorrectionLevel: "M",
               color: { dark: "#000000", light: "#FFFFFF" }
             }).then(() => {
               const html = "<!doctype html><html lang=\"it\"><head><meta charset=\"utf-8\"/><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"/><title>Active2 Studio QR Zepp</title></head><body style=\"margin:0;font-family:system-ui,sans-serif;background:#0b0d11;color:#f8fafc;min-height:100vh;display:grid;place-items:center;padding:24px\"><div style=\"max-width:740px;width:100%;background:#12161e;border:1px solid #263042;border-radius:18px;overflow:hidden\"><div style=\"background:#05070b;padding:18px 24px;display:flex;justify-content:space-between;align-items:center\"><strong style=\"font-size:20px\">Active2 Studio</strong><span style=\"font-size:12px;color:#94a3b8\">Amazfit Active 2 Round</span></div><div style=\"padding:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:24px;align-items:center\"><img src=\"./preview_466.png\" style=\"width:240px;height:240px;border-radius:50%;border:4px solid #64748b;margin:0 auto;display:block\"/><div><div style=\"background:#fff;border-radius:14px;padding:12px;text-align:center\"><img src=\"./qr-zepp.png\" style=\"width:100%;max-width:260px;height:auto;display:block;margin:0 auto\"/></div><div style=\"margin-top:10px;background:#0b0d11;border:1px solid #334155;padding:10px;border-radius:8px;font-family:monospace;font-size:11px;color:#fde68a;word-break:break-all\">" + zpkd1 + "</div><div style=\"display:flex;gap:10px;margin-top:12px;flex-wrap:wrap\"><a href=\"./qr-zepp.png\" download=\"qr-zepp.png\" style=\"background:#f59e0b;color:#0b0d11;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:700;font-size:13px\">Scarica QR PNG</a><a href=\"./watchface.zpk\" download=\"watchface.zpk\" style=\"background:#1e293b;color:#fff;padding:10px 14px;border-radius:8px;text-decoration:none;font-weight:600;font-size:13px;border:1px solid #334155\">Scarica .zpk</a></div><p style=\"font-size:12px;color:#94a3b8;margin-top:12px\">Scansiona da <strong>Zepp App → Profilo → Amazfit Active 2 → Modalità Sviluppatore</strong>. HTTPS: " + zpkHttps + "</p></div></div></div></body></html>";
