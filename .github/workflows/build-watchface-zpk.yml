@@ -36,7 +36,7 @@ jobs:
 
       - name: Compila .zpk
         working-directory: zepp-watchface
-        run: zeus build --target amazfit-active-2-round || zeus build
+        run: zeus build --target "Amazfit Active 2 (Round)"
 
       - name: Genera pagina e QR zpkd1
         shell: bash
