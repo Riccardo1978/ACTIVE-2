@@ -6,7 +6,8 @@
     "appType": "watchface",
     "version": { "code": 1, "name": "1.0.0" },
     "icon": "preview_466.png",
-    "vender": "Active2Studio"
+    "vender": "Active2Studio",
+    "description": "Nuovo Quadrante - Active2 Studio Watch Face for Amazfit Active 2 Round"
   },
   "permissions": ["data:os.device.info", "data:user.hd.heart_rate", "data:user.hd.step"],
   "runtime": { "apiVersion": { "compatible": "3.6", "target": "4.0", "minVersion": "3.0" } },
@@ -21,10 +22,15 @@
         { "name": "active2-round-r2", "deviceSource": 10092800 },
         { "name": "active2-round-r2-v2", "deviceSource": 10092801 },
         { "name": "active2-round-r2-v3", "deviceSource": 10092803 },
-        { "name": "active2-round-r2-v4", "deviceSource": 10092807 }
+        { "name": "active2-round-r2-v4", "deviceSource": 10092807 },
+        { "name": "active2-round-r3", "deviceSource": 10617091 }
       ],
       "designWidth": 466
-      "description": "Active2 Studio Watch Face",
     }
-  }
+  },
+  "i18n": {
+    "it-IT": { "appName": "Nuovo Quadrante" },
+    "en-US": { "appName": "Nuovo Quadrante" }
+  },
+  "defaultLanguage": "it-IT"
 }

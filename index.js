@@ -8,13 +8,13 @@ WatchFace({
   build() {
     hmUI.createWidget(hmUI.widget.IMG, { x: 0, y: 0, w: 466, h: 466, src: 'dial_bg_466.png', show_level: hmUI.show_level.ONLY_NORMAL });
     hmUI.createWidget(hmUI.widget.IMG, { x: 0, y: 0, w: 466, h: 466, src: 'dial_aod_466.png', show_level: hmUI.show_level.ONLY_AOD });
-    const hhText = hmUI.createWidget(hmUI.widget.TEXT, { x: 18, y: 115, w: 197, h: 127, text_size: 94, color: 0xffffff, align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V, text: '00', show_level: hmUI.show_level.ONLY_NORMAL });
-    const mmText = hmUI.createWidget(hmUI.widget.TEXT, { x: 175, y: 114, w: 204, h: 131, text_size: 97, color: 0x38bdf8, align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V, text: '00', show_level: hmUI.show_level.ONLY_NORMAL });
-    const ssText = hmUI.createWidget(hmUI.widget.TEXT, { x: 339, y: 151, w: 119, h: 76, text_size: 54, color: 0x84cc16, align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V, text: '00', show_level: hmUI.show_level.ONLY_NORMAL });
-    const dateWd = hmUI.createWidget(hmUI.widget.TEXT, { x: 114, y: 224, w: 198, h: 70, text_size: 44, color: 0xf59e0b, align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V, text: 'LUN', show_level: hmUI.show_level.ONLY_NORMAL });
-    const dateDay = hmUI.createWidget(hmUI.widget.TEXT, { x: 34, y: 320, w: 113, h: 72, text_size: 45, color: 0x10b981, align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V, text: '01', show_level: hmUI.show_level.ONLY_NORMAL });
-    const dateMon = hmUI.createWidget(hmUI.widget.TEXT, { x: 146, y: 323, w: 156, h: 66, text_size: 41, color: 0x38bdf8, align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V, text: 'GEN', show_level: hmUI.show_level.ONLY_NORMAL });
-    const dateYear = hmUI.createWidget(hmUI.widget.TEXT, { x: 293, y: 323, w: 148, h: 66, text_size: 41, color: 0xf59e0b, align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V, text: '2026', show_level: hmUI.show_level.ONLY_NORMAL });
+    const hhText = hmUI.createWidget(hmUI.widget.TEXT, { x: 11, y: 111, w: 206, h: 132, text_size: 98, color: 0xf8fafc, align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V, text: '00', show_level: hmUI.show_level.ONLY_NORMAL });
+    const mmText = hmUI.createWidget(hmUI.widget.TEXT, { x: 171, y: 111, w: 206, h: 132, text_size: 98, color: 0x38bdf8, align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V, text: '00', show_level: hmUI.show_level.ONLY_NORMAL });
+    const ssText = hmUI.createWidget(hmUI.widget.TEXT, { x: 335, y: 134, w: 169, h: 108, text_size: 77, color: 0x00ff66, align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V, text: '00', show_level: hmUI.show_level.ONLY_NORMAL });
+    const dateWd = hmUI.createWidget(hmUI.widget.TEXT, { x: 132, y: 226, w: 180, h: 64, text_size: 40, color: 0xfacc15, align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V, text: 'LUN', show_level: hmUI.show_level.ONLY_NORMAL });
+    const dateDay = hmUI.createWidget(hmUI.widget.TEXT, { x: 57, y: 283, w: 108, h: 69, text_size: 43, color: 0x38bdf8, align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V, text: '01', show_level: hmUI.show_level.ONLY_NORMAL });
+    const dateMon = hmUI.createWidget(hmUI.widget.TEXT, { x: 161, y: 285, w: 152, h: 64, text_size: 40, color: 0xf8fafc, align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V, text: 'GEN', show_level: hmUI.show_level.ONLY_NORMAL });
+    const dateYear = hmUI.createWidget(hmUI.widget.TEXT, { x: 299, y: 285, w: 144, h: 64, text_size: 40, color: 0xffffff, align_h: hmUI.align.CENTER_H, align_v: hmUI.align.CENTER_V, text: '2026', show_level: hmUI.show_level.ONLY_NORMAL });
     const timeSensor = hmSensor.createSensor(hmSensor.id.TIME);
     const safeSensor = (id) => { try { return hmSensor.createSensor(id); } catch (e) { return null; } };
     const batSensor = safeSensor(hmSensor.id.BATTERY);

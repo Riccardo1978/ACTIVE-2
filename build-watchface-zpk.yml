@@ -48,6 +48,19 @@ jobs:
             [ -f dial_bg_466.png ] && cp dial_bg_466.png zepp-watchface/assets/amazfit-active-2-round/
             [ -f dial_aod_466.png ] && cp dial_aod_466.png zepp-watchface/assets/amazfit-active-2-round/
           fi
+          node -e '
+            const fs = require("fs");
+            const p = "zepp-watchface/app.json";
+            if (!fs.existsSync(p)) throw new Error("Missing zepp-watchface/app.json");
+            const j = JSON.parse(fs.readFileSync(p, "utf8"));
+            j.app = j.app || {};
+            const nm = j.app.appName || "Active2 Watch Face";
+            if (!j.app.description) j.app.description = nm + " - Active2 Studio Watch Face for Amazfit Active 2 Round";
+            if (!j.app.vender) j.app.vender = "Active2Studio";
+            if (!j.i18n) j.i18n = { "it-IT": { appName: nm }, "en-US": { appName: nm } };
+            if (!j.defaultLanguage) j.defaultLanguage = "it-IT";
+            fs.writeFileSync(p, JSON.stringify(j, null, 2));
+          '
           find zepp-watchface -maxdepth 4
 
       - name: Install Zepp CLI (zeus) & QR generator
